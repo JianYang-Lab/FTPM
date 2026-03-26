@@ -1,17 +1,10 @@
 ######################################################
-## Cox_hou_4096_brca_geneformer.py
+## FTPM_4096_brca.py
 ## Author: Shuhua Chen
-## Version: 4.0
+## Version: 1.0
 ## GPU VRAM >= 80GB
 ######################################################
 
-######################################################
-#python /chenshuhua/project/Hou-test/scripts/v1_old_fpkm_expr/5_fold_cv/Cox_hou_4096_brca_geneformer.py \
-#  --expr_file /chenshuhua/project/MMM/data/TCGA_4096/TCGA-BRCA/BRCA_expr_token_4096_without_colnames.txt \
-#  --clinic_file /chenshuhua/project/MMM/data/TCGA_4096/TCGA-BRCA/BRCA_sur_clinic_lnc_gene_without_colnames.txt \
-#  --out /chenshuhua/project/Hou-test/scripts/v1_old_fpkm_expr/4096_COX_result/ \
-#  --pretrained_model_dir /chenshuhua/software/src/Geneformer_d20230801/Geneformer/gf-12L-95M-i4096/
-######################################################
 
 import os
 import argparse

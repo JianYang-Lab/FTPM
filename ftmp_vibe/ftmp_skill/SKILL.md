@@ -69,11 +69,11 @@ Is it single-cancer (BRCA)?
 
 **IMPORTANT: Column order differs between scripts!**
 
-- **2048-BRCA** (`Cox_hou_2048_brca_geneformer.py`):
+- **2048-BRCA** (`FTPM_2048_brca.py`):
   `sample_id \t col2 \t col3 \t event(0/1) \t time_in_days`
   - Event is column index 3, time is column index 4
 
-- **4096-BRCA** (`Cox_hou_4096_brca_geneformer.py`):
+- **4096-BRCA** (`FTPM_4096_brca.py`):
   `col1 \t event(0/1) \t sample_id \t time_in_days`
   - Event is column index 1, time is column index 3
 
@@ -107,7 +107,7 @@ args=["--patience", "10", "--es_threshold", "0.0005"]
 
 ### Default Hyperparameters by Model
 
-| Parameter | Cox-2048-BRCA | Cox-4096-BRCA | Cox-2048-Pan | Cox-4096-Pan |
+| Parameter | FTPM-2048-BRCA | FTPM-4096-BRCA | FTPM-2048-Pan | CLcancer-4096-Pan |
 |-----------|:---:|:---:|:---:|:---:|
 | `freeze_layers` | 4 | 2 | 4 | 8 |
 | `geneformer_batch_size` | 8 | 4 | 8 | 4 |

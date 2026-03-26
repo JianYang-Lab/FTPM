@@ -36,7 +36,7 @@ def run_ftmp_cox_2048_brca(
     out: str,
     args: Optional[list[str]] = None,
 ) -> str:
-    """Run Cox-2048-BRCA: single-cancer survival prediction with 2048-token Geneformer and mean pooling.
+    """Run FTPM-2048-BRCA: single-cancer survival prediction with 2048-token Geneformer and mean pooling.
 
     GPU requirement: >= 40 GB VRAM.
     Default hyperparameters: freeze_layers=4, batch_size=8, epochs=50, max_lr=5e-5.
@@ -61,7 +61,7 @@ def run_ftmp_cox_4096_brca(
     out: str,
     args: Optional[list[str]] = None,
 ) -> str:
-    """Run Cox-4096-BRCA: single-cancer survival prediction with 4096-token Geneformer and attention pooling.
+    """Run FTPM-4096-BRCA: single-cancer survival prediction with 4096-token Geneformer and attention pooling.
 
     GPU requirement: >= 80 GB VRAM.
     Default hyperparameters: freeze_layers=2, batch_size=4, epochs=30, max_lr=5e-5.
@@ -87,7 +87,7 @@ def run_ftmp_cox_2048_pan_cancer(
     cancer_types: Optional[str] = None,
     args: Optional[list[str]] = None,
 ) -> str:
-    """Run Cox-2048-Pan: pan-cancer survival prediction across 20 TCGA types with mean pooling.
+    """Run FTPM-2048-Pan: pan-cancer survival prediction across 20 TCGA types with mean pooling.
 
     GPU requirement: >= 40 GB VRAM.
     Default hyperparameters: freeze_layers=4, batch_size=8, epochs=50, max_lr=5e-5.
@@ -117,7 +117,7 @@ def run_ftmp_cox_4096_pan_cancer(
     cancer_types: Optional[str] = None,
     args: Optional[list[str]] = None,
 ) -> str:
-    """Run Cox-4096-Pan: pan-cancer survival prediction with attention pooling and early stopping.
+    """Run FTPM-4096-Pan: pan-cancer survival prediction with attention pooling and early stopping.
 
     GPU requirement: >= 80 GB VRAM.
     Default hyperparameters: freeze_layers=8, batch_size=4, epochs=40, max_lr=5e-5,

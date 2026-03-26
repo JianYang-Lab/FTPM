@@ -9,11 +9,14 @@ from typing import Optional
 FTMP_ROOT = Path(__file__).resolve().parent.parent.parent
 
 SCRIPTS = {
-    "cox_2048_brca": "Cox_hou_2048_brca_geneformer.py",
-    "cox_4096_brca": "Cox_hou_4096_brca_geneformer.py",
-    "cox_2048_pan_cancer": "Cox_hou_2048_pan-caner_geneformer.py",
-    "cox_4096_pan_cancer": "CLcancer_hou_4096_pan-caner_geneformer.py",
+    "ftpm_2048_brca": "FTPM_2048_brca.py",
+    "ftpm_4096_brca": "FTPM_4096_brca.py",
+    "ftpm_2048_pan_cancer": "FTPM_2048_pan-caner.py",
+    "ftpm_4096_pan_cancer": "FTPM_cancer_4096_pan-caner.py",
 }
+
+# 脚本目录
+SCRIPTS_DIR = FTMP_ROOT / "scripts"
 
 
 def run_command(cmd: list[str]) -> str:
@@ -74,9 +77,9 @@ def check_ftmp() -> str:
     # Scripts
     lines.append(f"\nFTMP root: {FTMP_ROOT}")
     for key, filename in SCRIPTS.items():
-        path = FTMP_ROOT / filename
+        path = SCRIPTS_DIR / filename
         status = "OK" if path.exists() else "MISSING"
-        lines.append(f"  {key}: {filename} [{status}]")
+        lines.append(f"  {key}: scripts/{filename} [{status}]")
 
     return "\n".join(lines)
 
@@ -88,7 +91,7 @@ def run_cox_2048_brca(
     out: str,
     args: Optional[list[str]] = None,
 ) -> str:
-    """Run Cox-2048-BRCA single-cancer survival model.
+    """Run FTPM-2048-BRCA single-cancer survival model.
 
     Required args:
         expr_file: Path to gene expression token file (2048 columns, tab-separated, no header)
@@ -99,7 +102,7 @@ def run_cox_2048_brca(
     Optional args (passed as list of strings):
         e.g. ["--freeze_layers", "4", "--epochs", "50"]
     """
-    script = FTMP_ROOT / SCRIPTS["cox_2048_brca"]
+    script = SCRIPTS_DIR / SCRIPTS["ftpm_2048_brca"]
     cmd = [
         sys.executable, str(script),
         "--expr_file", expr_file,
@@ -119,7 +122,7 @@ def run_cox_4096_brca(
     out: str,
     args: Optional[list[str]] = None,
 ) -> str:
-    """Run Cox-4096-BRCA single-cancer survival model with attention pooling.
+    """Run FTPM-4096-BRCA single-cancer survival model with attention pooling.
 
     Required args:
         expr_file: Path to gene expression token file (4096 columns, tab-separated, no header)
@@ -130,7 +133,7 @@ def run_cox_4096_brca(
     Optional args (passed as list of strings):
         e.g. ["--freeze_layers", "2", "--epochs", "30"]
     """
-    script = FTMP_ROOT / SCRIPTS["cox_4096_brca"]
+    script = SCRIPTS_DIR / SCRIPTS["ftpm_4096_brca"]
     cmd = [
         sys.executable, str(script),
         "--expr_file", expr_file,
@@ -150,7 +153,7 @@ def run_cox_2048_pan_cancer(
     cancer_types: Optional[str] = None,
     args: Optional[list[str]] = None,
 ) -> str:
-    """Run Cox-2048 pan-cancer survival model (20 TCGA cancer types).
+    """Run FTPM-2048 pan-cancer survival model (20 TCGA cancer types).
 
     Required args:
         data_root: Root directory with TCGA-{CANCER}/ subdirs
@@ -161,7 +164,7 @@ def run_cox_2048_pan_cancer(
         cancer_types: Comma-separated cancer types (default: all 20)
         args: Additional CLI args, e.g. ["--freeze_layers", "4", "--epochs", "50"]
     """
-    script = FTMP_ROOT / SCRIPTS["cox_2048_pan_cancer"]
+    script = SCRIPTS_DIR / SCRIPTS["ftpm_2048_pan_cancer"]
     cmd = [
         sys.executable, str(script),
         "--data_root", data_root,
@@ -182,7 +185,7 @@ def run_cox_4096_pan_cancer(
     cancer_types: Optional[str] = None,
     args: Optional[list[str]] = None,
 ) -> str:
-    """Run Cox-4096 pan-cancer survival model with early stopping.
+    """Run FTPM-4096 pan-cancer survival model with early stopping.
 
     Required args:
         data_root: Root directory with TCGA-{CANCER}/ subdirs
@@ -193,7 +196,7 @@ def run_cox_4096_pan_cancer(
         cancer_types: Comma-separated cancer types (default: all 20)
         args: Additional CLI args, e.g. ["--patience", "5", "--es_threshold", "0.001"]
     """
-    script = FTMP_ROOT / SCRIPTS["cox_4096_pan_cancer"]
+    script = SCRIPTS_DIR / SCRIPTS["ftpm_4096_pan_cancer"]
     cmd = [
         sys.executable, str(script),
         "--data_root", data_root,

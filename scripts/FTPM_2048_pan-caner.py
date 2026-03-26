@@ -1,16 +1,10 @@
 ######################################################
-## pan-cancer_5_fold_cv_geneformer_OS.event.py
+## FTPM_2048_pan-caner.py
 ## Author: Shuhua Chen
-## Version: 2.5 (Fixed)
+## Version: 1.0
 ## GPU VRAM >= 40GB
 ######################################################
 
-######################################################
-#python /chenshuhua/project/Hou-test/scripts/v1_old_fpkm_expr/5_fold_cv/Cox_hou_2048_pan-caner_geneformer.py \
-#  --data_root /chenshuhua/project/MMM/data/TCGA/ \
-#  --out /chenshuhua/project/Hou-test/scripts/v1_old_fpkm_expr/2048Pan_Cox_result/ \
-#  --pretrained_model_dir /chenshuhua/software/src/Geneformer_d20230801/Geneformer/geneformer-12L-30M/
-######################################################
 
 
 import os

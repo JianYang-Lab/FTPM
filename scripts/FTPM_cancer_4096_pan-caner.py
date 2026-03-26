@@ -1,15 +1,8 @@
 ######################################################
-## Cox_hou_4096_pan-caner_geneformer_OS.event.py
+## FTPM_cancer_4096_pan-caner.py
 ## Author: Shuhua Chen
-## Version: 5.0
+## Version: 1.0
 ## GPU VRAM >= 80GB
-######################################################
-
-######################################################
-# python /chenshuhua/project/Hou-test/scripts/v1_old_fpkm_expr/5_fold_cv/CLcancer_hou_4096_pan-caner_geneformer.py \
-#   --data_root /chenshuhua/project/MMM/data/TCGA_4096/ \
-#   --out /chenshuhua/project/Hou-test/scripts/v1_old_fpkm_expr/CLcancer_4096Pan_result/ \
-#   --pretrained_model_dir /chenshuhua/software/src/Geneformer_d20230801/Geneformer/gf-12L-95M-i4096_CLcancer/
 ######################################################
 
 import os

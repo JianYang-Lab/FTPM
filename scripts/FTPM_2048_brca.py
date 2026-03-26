@@ -1,16 +1,8 @@
 ######################################################
-## Cox_hou_2048_brca_geneformer.py
+## FTPM_2048_brca.py
 ## Author: Shuhua Chen
-## Version: 3.0
+## Version: 1.0
 ## GPU VRAM >= 40GB
-######################################################
-
-######################################################
-#python /chenshuhua/project/Hou-test/scripts/v1_old_fpkm_expr/5_fold_cv/Cox_hou_2048_brca_geneformer.py \
-#  --expr_file /chenshuhua/project/MMM/data/expr_token_2048_without_colnames.txt \
-#  --clinic_file /chenshuhua/project/MMM/data/sur_clinic_lnc_gene_without_colnames.txt \
-#  --out /chenshuhua/project/Hou-test/scripts/v1_old_fpkm_expr/2048_result/ \
-#  --pretrained_model_dir /chenshuhua/software/src/Geneformer_d20230801/Geneformer/geneformer-12L-30M/
 ######################################################
 
 import os
