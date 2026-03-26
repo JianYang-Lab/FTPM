@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "ftmp-mcp"
+version = "0.1.0"
+description = "MCP server for FTMP (Fine-Tuning Models for Cancer Prognosis)"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+authors = [
+    {name = "Shuhua Chen"},
+    {name = "Junren Hou"},
+]
+dependencies = [
+    "mcp",
+    "requests",
+    "beautifulsoup4",
+]
+
+[project.urls]
+Homepage = "https://github.com/JianYang-Lab/FTMP"
+
+[tool.setuptools.packages.find]
+include = ["ftmp_mcp*"]
