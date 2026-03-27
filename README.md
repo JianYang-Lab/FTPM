@@ -91,6 +91,8 @@ FTMP provides four model variants with increasing complexity:
 | FTPM-2048-BRCA | `FTPM_2048_brca.py` | 2048 | Mean | Single (BRCA) | No | >= 40 GB |
 | FTPM-4096-BRCA | `FTPM_4096_brca.py` | 4096 | Attention | Single (BRCA) | No | >= 80 GB |
 | FTPM-2048-Pan | `FTPM_2048_pan-caner.py` | 2048 | Mean | 20 cancer types | No | >= 40 GB |
+| FTPM-4096-Pan | `FTPM_4096_pan-caner.py` | 4096 | Attention | 20 cancer types | No | >= 80 GB |
+| CLcancer-4096-BRCA | `FTPM_cancer_4096_brca.py` | 4096 | Attention | Single (BRCA) | Yes | >= 80 GB |
 | CLcancer-4096-Pan | `FTPM_cancer_4096_pan-caner.py` | 4096 | Attention | 20 cancer types | Yes | >= 80 GB |
 
 ### Supported TCGA Cancer Types (Pan-cancer models)
@@ -120,6 +122,13 @@ BRCA, KIRC, LUSC, LUAD, OV, GBM, LAML, PRAD, THCA, HNSC, COAD, LGG, STAD, LIHC, 
 | `--clinic_file` | str | *required* | Path to clinical survival data file |
 | `--geneformer_batch_size` | int | 8 (2048) / 4 (4096) | Training batch size |
 
+### Early Stopping Parameters (CLcancer models only)
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `--patience` | int | 5 | Number of epochs to wait for improvement before stopping |
+| `--es_threshold` | float | 0.001 | Minimum improvement threshold for early stopping |
+
 ### Pan-Cancer Model Parameters
 
 | Parameter | Type | Default | Description |
@@ -137,11 +146,13 @@ BRCA, KIRC, LUSC, LUAD, OV, GBM, LAML, PRAD, THCA, HNSC, COAD, LGG, STAD, LIHC, 
 
 ### Model-Specific Defaults
 
-| Parameter | FTPM-2048-BRCA | FTPM-4096-BRCA | FTPM-2048-Pan | CLcancer-4096-Pan |
-|-----------|:---:|:---:|:---:|:---:|
-| `freeze_layers` | 4 | 2 | 4 | 8 |
-| `geneformer_batch_size` | 8 | 4 | 8 | 4 |
-| `epochs` | 50 | 30 | 50 | 40 |
+| Parameter | FTPM-2048-BRCA | FTPM-4096-BRCA | FTPM-2048-Pan | FTPM-4096-Pan | CLcancer-4096-BRCA | CLcancer-4096-Pan |
+|-----------|:---:|:---:|:---:|:---:|:---:|:---:|
+| `freeze_layers` | 4 | 2 | 4 | 2 | 8 | 8 |
+| `geneformer_batch_size` | 8 | 4 | 8 | 4 | 4 | 4 |
+| `epochs` | 50 | 30 | 50 | 30 | 40 | 40 |
+| `patience` | — | — | — | — | 5 | 5 |
+| `es_threshold` | — | — | — | — | 0.001 | 0.001 |
 
 ## Installation
 
@@ -234,6 +245,31 @@ python FTPM_2048_pan-caner.py \
 ### Pan-Cancer Analysis (4096 tokens, selected cancer types)
 
 ```bash
+python FTPM_4096_pan-caner.py \
+    --data_root /path/to/TCGA_4096/ \
+    --pretrained_model_dir /path/to/gf-12L-95M-i4096/ \
+    --out /path/to/output/ \
+    --freeze_layers 2 \
+    --epochs 30
+```
+
+### CLcancer Single-Cancer Analysis (BRCA, 4096 tokens, early stopping)
+
+```bash
+python FTPM_cancer_4096_brca.py \
+    --expr_file /path/to/expr_token_4096_without_colnames.txt \
+    --clinic_file /path/to/sur_clinic.txt \
+    --pretrained_model_dir /path/to/gf-12L-95M-i4096_CLcancer/ \
+    --out /path/to/output/ \
+    --freeze_layers 8 \
+    --epochs 40 \
+    --patience 5 \
+    --es_threshold 0.001
+```
+
+### CLcancer Pan-Cancer Analysis (4096 tokens, early stopping, selected cancer types)
+
+```bash
 python FTPM_cancer_4096_pan-caner.py \
     --data_root /path/to/TCGA_4096/ \
     --pretrained_model_dir /path/to/gf-12L-95M-i4096_CLcancer/ \
@@ -300,7 +336,9 @@ cp -r ftmp_skill ~/.claude/skills/
 | `run_ftmp_cox_2048_brca` | Single-cancer BRCA, 2048 tokens, mean pooling, GPU >= 40 GB |
 | `run_ftmp_cox_4096_brca` | Single-cancer BRCA, 4096 tokens, attention pooling, GPU >= 80 GB |
 | `run_ftmp_cox_2048_pan_cancer` | Pan-cancer (20 types), 2048 tokens, GPU >= 40 GB |
-| `run_ftmp_cox_4096_pan_cancer` | Pan-cancer, 4096 tokens, early stopping, GPU >= 80 GB |
+| `run_ftmp_cox_4096_pan_cancer` | Pan-cancer, 4096 tokens, GPU >= 80 GB |
+| `run_ftmp_cox_cancer_4096_brca` | Single-cancer BRCA, 4096 tokens, early stopping, GPU >= 80 GB |
+| `run_ftmp_cox_cancer_4096_pan_cancer` | Pan-cancer, 4096 tokens, early stopping, GPU >= 80 GB |
 | `search_ftmp_docs` | Search README documentation |
 
 #### Usage with Claude Code

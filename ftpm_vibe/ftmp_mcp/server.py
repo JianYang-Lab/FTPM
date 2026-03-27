@@ -9,6 +9,8 @@ from .tools import (
     run_cox_4096_brca,
     run_cox_2048_pan_cancer,
     run_cox_4096_pan_cancer,
+    run_cox_cancer_4096_brca,
+    run_cox_cancer_4096_pan_cancer,
 )
 from .docs import search_docs
 
@@ -117,7 +119,62 @@ def run_ftmp_cox_4096_pan_cancer(
     cancer_types: Optional[str] = None,
     args: Optional[list[str]] = None,
 ) -> str:
-    """Run FTPM-4096-Pan: pan-cancer survival prediction with attention pooling and early stopping.
+    """Run FTPM-4096-Pan: pan-cancer survival prediction with attention pooling.
+
+    GPU requirement: >= 80 GB VRAM.
+    Default hyperparameters: freeze_layers=2, batch_size=4, epochs=30, max_lr=5e-5.
+    Processes each cancer type independently with 5-fold CV.
+
+    Data format:
+    - data_root: Directory containing TCGA-{CANCER}/ subdirs, each with:
+        - {CANCER}_expr_token_4096_without_colnames.txt
+        - {CANCER}_sur_clinic_lnc_gene_without_colnames.txt
+    - pretrained_model_dir: Path to gf-12L-95M-i4096 model directory
+    - out: Output directory
+    - cancer_types: Comma-separated list (default: all 20 types)
+
+    Override defaults via args, e.g.: args=["--freeze_layers", "4", "--epochs", "20"]
+    """
+    return run_cox_4096_pan_cancer(data_root, pretrained_model_dir, out, cancer_types, args)
+
+
+@mcp.tool()
+def run_ftmp_cox_cancer_4096_brca(
+    expr_file: str,
+    clinic_file: str,
+    pretrained_model_dir: str,
+    out: str,
+    args: Optional[list[str]] = None,
+) -> str:
+    """Run CLcancer-4096-BRCA: single-cancer survival prediction with attention pooling and early stopping.
+
+    GPU requirement: >= 80 GB VRAM.
+    Default hyperparameters: freeze_layers=8, batch_size=4, epochs=40, max_lr=5e-5,
+    patience=5, es_threshold=0.001.
+    Uses early stopping on validation loss to prevent overfitting. Final model uses
+    average best epoch from CV folds.
+
+    IMPORTANT: Clinical file column order: col1, event(0/1), sample_id, time_in_days
+    Data format:
+    - expr_file: Tab-separated gene expression tokens (4096 columns, no header, one row per sample)
+    - clinic_file: Tab-separated with columns: col1, event(0/1), sample_id, time_in_days
+    - pretrained_model_dir: Path to gf-12L-95M-i4096_CLcancer model directory
+    - out: Output directory
+
+    Override defaults via args, e.g.: args=["--patience", "10", "--es_threshold", "0.0005"]
+    """
+    return run_cox_cancer_4096_brca(expr_file, clinic_file, pretrained_model_dir, out, args)
+
+
+@mcp.tool()
+def run_ftmp_cox_cancer_4096_pan_cancer(
+    data_root: str,
+    pretrained_model_dir: str,
+    out: str,
+    cancer_types: Optional[str] = None,
+    args: Optional[list[str]] = None,
+) -> str:
+    """Run CLcancer-4096-Pan: pan-cancer survival prediction with attention pooling and early stopping.
 
     GPU requirement: >= 80 GB VRAM.
     Default hyperparameters: freeze_layers=8, batch_size=4, epochs=40, max_lr=5e-5,
@@ -135,7 +192,7 @@ def run_ftmp_cox_4096_pan_cancer(
 
     Override defaults via args, e.g.: args=["--patience", "10", "--es_threshold", "0.0005"]
     """
-    return run_cox_4096_pan_cancer(data_root, pretrained_model_dir, out, cancer_types, args)
+    return run_cox_cancer_4096_pan_cancer(data_root, pretrained_model_dir, out, cancer_types, args)
 
 
 @mcp.tool()

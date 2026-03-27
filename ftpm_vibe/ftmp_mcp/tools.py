@@ -12,7 +12,9 @@ SCRIPTS = {
     "ftpm_2048_brca": "FTPM_2048_brca.py",
     "ftpm_4096_brca": "FTPM_4096_brca.py",
     "ftpm_2048_pan_cancer": "FTPM_2048_pan-caner.py",
-    "ftpm_4096_pan_cancer": "FTPM_cancer_4096_pan-caner.py",
+    "ftpm_4096_pan_cancer": "FTPM_4096_pan-caner.py",
+    "ftpm_cancer_4096_brca": "FTPM_cancer_4096_brca.py",
+    "ftpm_cancer_4096_pan_cancer": "FTPM_cancer_4096_pan-caner.py",
 }
 
 # 脚本目录
@@ -185,7 +187,7 @@ def run_cox_4096_pan_cancer(
     cancer_types: Optional[str] = None,
     args: Optional[list[str]] = None,
 ) -> str:
-    """Run FTPM-4096 pan-cancer survival model with early stopping.
+    """Run FTPM-4096 pan-cancer survival model.
 
     Required args:
         data_root: Root directory with TCGA-{CANCER}/ subdirs
@@ -194,9 +196,72 @@ def run_cox_4096_pan_cancer(
 
     Optional args:
         cancer_types: Comma-separated cancer types (default: all 20)
-        args: Additional CLI args, e.g. ["--patience", "5", "--es_threshold", "0.001"]
+        args: Additional CLI args, e.g. ["--freeze_layers", "2", "--epochs", "30"]
     """
     script = SCRIPTS_DIR / SCRIPTS["ftpm_4096_pan_cancer"]
+    cmd = [
+        sys.executable, str(script),
+        "--data_root", data_root,
+        "--pretrained_model_dir", pretrained_model_dir,
+        "--out", out,
+    ]
+    if cancer_types:
+        cmd.extend(["--cancer_types", cancer_types])
+    if args:
+        cmd.extend(args)
+    return run_command(cmd)
+
+
+def run_cox_cancer_4096_brca(
+    expr_file: str,
+    clinic_file: str,
+    pretrained_model_dir: str,
+    out: str,
+    args: Optional[list[str]] = None,
+) -> str:
+    """Run CLcancer-4096-BRCA single-cancer survival model with early stopping.
+
+    Required args:
+        expr_file: Path to gene expression token file (4096 columns, tab-separated, no header)
+        clinic_file: Path to clinical file (col1, event, sample_id, time)
+        pretrained_model_dir: Path to gf-12L-95M-i4096_CLcancer model directory
+        out: Output directory
+
+    Optional args (passed as list of strings):
+        e.g. ["--freeze_layers", "8", "--epochs", "40", "--patience", "5"]
+    """
+    script = SCRIPTS_DIR / SCRIPTS["ftpm_cancer_4096_brca"]
+    cmd = [
+        sys.executable, str(script),
+        "--expr_file", expr_file,
+        "--clinic_file", clinic_file,
+        "--pretrained_model_dir", pretrained_model_dir,
+        "--out", out,
+    ]
+    if args:
+        cmd.extend(args)
+    return run_command(cmd)
+
+
+def run_cox_cancer_4096_pan_cancer(
+    data_root: str,
+    pretrained_model_dir: str,
+    out: str,
+    cancer_types: Optional[str] = None,
+    args: Optional[list[str]] = None,
+) -> str:
+    """Run CLcancer-4096 pan-cancer survival model with early stopping.
+
+    Required args:
+        data_root: Root directory with TCGA-{CANCER}/ subdirs
+        pretrained_model_dir: Path to gf-12L-95M-i4096_CLcancer model directory
+        out: Output directory
+
+    Optional args:
+        cancer_types: Comma-separated cancer types (default: all 20)
+        args: Additional CLI args, e.g. ["--patience", "5", "--es_threshold", "0.001"]
+    """
+    script = SCRIPTS_DIR / SCRIPTS["ftpm_cancer_4096_pan_cancer"]
     cmd = [
         sys.executable, str(script),
         "--data_root", data_root,

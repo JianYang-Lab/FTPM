@@ -22,7 +22,9 @@ Trigger this skill when the user mentions any of:
 | `run_ftmp_cox_2048_brca` | Single-cancer BRCA, 2048 tokens, mean pooling |
 | `run_ftmp_cox_4096_brca` | Single-cancer BRCA, 4096 tokens, attention pooling |
 | `run_ftmp_cox_2048_pan_cancer` | Pan-cancer (20 types), 2048 tokens, mean pooling |
-| `run_ftmp_cox_4096_pan_cancer` | Pan-cancer, 4096 tokens, attention pooling, early stopping |
+| `run_ftmp_cox_4096_pan_cancer` | Pan-cancer (20 types), 4096 tokens, attention pooling |
+| `run_ftmp_cox_cancer_4096_brca` | Single-cancer BRCA, 4096 tokens, attention pooling, early stopping |
+| `run_ftmp_cox_cancer_4096_pan_cancer` | Pan-cancer, 4096 tokens, attention pooling, early stopping |
 | `search_ftmp_docs` | Search README documentation |
 
 ## Pre-flight Check
@@ -38,11 +40,13 @@ Trigger this skill when the user mentions any of:
 Choose the model based on two factors:
 
 ### By Cancer Scope
-- **Single cancer (BRCA only)**: Use `run_ftmp_cox_2048_brca` or `run_ftmp_cox_4096_brca`
+- **Single cancer (BRCA only)**: Use `run_ftmp_cox_2048_brca`, `run_ftmp_cox_4096_brca`, or `run_ftmp_cox_cancer_4096_brca`
   - Requires `--expr_file` and `--clinic_file` (individual files)
-- **Pan-cancer (up to 20 TCGA types)**: Use `run_ftmp_cox_2048_pan_cancer` or `run_ftmp_cox_4096_pan_cancer`
+  - CLcancer variant adds early stopping for more robust model selection
+- **Pan-cancer (up to 20 TCGA types)**: Use `run_ftmp_cox_2048_pan_cancer`, `run_ftmp_cox_4096_pan_cancer`, or `run_ftmp_cox_cancer_4096_pan_cancer`
   - Requires `--data_root` (directory with TCGA-{CANCER}/ subdirs)
   - Optionally filter with `--cancer_types BRCA,LUAD,KIRC`
+  - CLcancer variant adds early stopping
 
 ### By GPU VRAM
 - **40 GB GPU** (e.g., A100 40GB): Use 2048-token models only
@@ -51,10 +55,14 @@ Choose the model based on two factors:
 ### Quick Decision Tree
 ```
 Is it single-cancer (BRCA)?
-├── Yes → GPU >= 80GB? → Yes → run_ftmp_cox_4096_brca (better accuracy)
-│                       → No  → run_ftmp_cox_2048_brca
-└── No (pan-cancer) → GPU >= 80GB? → Yes → run_ftmp_cox_4096_pan_cancer (early stopping)
-                                    → No  → run_ftmp_cox_2048_pan_cancer
+├── Yes → Need early stopping?
+│         ├── Yes → run_ftmp_cox_cancer_4096_brca (GPU >= 80GB)
+│         └── No  → GPU >= 80GB? → Yes → run_ftmp_cox_4096_brca (better accuracy)
+│                                 → No  → run_ftmp_cox_2048_brca
+└── No (pan-cancer) → Need early stopping?
+                      ├── Yes → run_ftmp_cox_cancer_4096_pan_cancer (GPU >= 80GB)
+                      └── No  → GPU >= 80GB? → Yes → run_ftmp_cox_4096_pan_cancer
+                                              → No  → run_ftmp_cox_2048_pan_cancer
 ```
 
 ## Data Format Requirements
@@ -101,23 +109,23 @@ Use the `args` parameter as a list of strings:
 # Example: override freeze_layers and epochs
 args=["--freeze_layers", "6", "--epochs", "30", "--max_lr", "1e-5"]
 
-# Example: early stopping parameters (4096 pan-cancer only)
+# Example: early stopping parameters (CLcancer models only)
 args=["--patience", "10", "--es_threshold", "0.0005"]
 ```
 
 ### Default Hyperparameters by Model
 
-| Parameter | FTPM-2048-BRCA | FTPM-4096-BRCA | FTPM-2048-Pan | CLcancer-4096-Pan |
-|-----------|:---:|:---:|:---:|:---:|
-| `freeze_layers` | 4 | 2 | 4 | 8 |
-| `geneformer_batch_size` | 8 | 4 | 8 | 4 |
-| `epochs` | 50 | 30 | 50 | 40 |
-| `max_lr` | 5e-5 | 5e-5 | 5e-5 | 5e-5 |
-| `warmup_ratio` | 0.1 | 0.1 | 0.1 | 0.1 |
-| `weight_decay` | 0.01 | 0.01 | 0.01 | 0.01 |
-| `n_splits` | 5 | 5 | 5 | 5 |
-| `patience` | — | — | — | 5 |
-| `es_threshold` | — | — | — | 0.001 |
+| Parameter | FTPM-2048-BRCA | FTPM-4096-BRCA | FTPM-2048-Pan | FTPM-4096-Pan | CLcancer-4096-BRCA | CLcancer-4096-Pan |
+|-----------|:---:|:---:|:---:|:---:|:---:|:---:|
+| `freeze_layers` | 4 | 2 | 4 | 2 | 8 | 8 |
+| `geneformer_batch_size` | 8 | 4 | 8 | 4 | 4 | 4 |
+| `epochs` | 50 | 30 | 50 | 30 | 40 | 40 |
+| `max_lr` | 5e-5 | 5e-5 | 5e-5 | 5e-5 | 5e-5 | 5e-5 |
+| `warmup_ratio` | 0.1 | 0.1 | 0.1 | 0.1 | 0.1 | 0.1 |
+| `weight_decay` | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 |
+| `n_splits` | 5 | 5 | 5 | 5 | 5 | 5 |
+| `patience` | — | — | — | — | 5 | 5 |
+| `es_threshold` | — | — | — | — | 0.001 | 0.001 |
 
 ## Results Interpretation
 
