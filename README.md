@@ -84,7 +84,7 @@ Gene Expression Tokens (2048 or 4096)
 
 ## Models
 
-FTMP provides four model variants with increasing complexity:
+FTPM provides four model variants with increasing complexity:
 
 | Model | Script | Resolution | Pooling | Cancer Scope | Early Stopping | GPU VRAM |
 |-------|--------|-----------|---------|-------------|---------------|----------|
