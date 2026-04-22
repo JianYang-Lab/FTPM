@@ -1,5 +1,5 @@
 <p align="center">
-  <h1 align="center">FTPM: Fine-Tuning Models for Cancer Prognosis</h1>
+  <h1 align="center">FTPM: Fine-Tuning Pre-trained Model to advance precision prognosis</h1>
   <p align="center">
     A Cox survival analysis framework built on Geneformer for cancer prognosis prediction using gene expression data
   </p>
