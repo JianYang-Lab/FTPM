@@ -47,7 +47,7 @@
 
 ## Overview
 
-**FTMP** (Fine-Tuning Models for Cancer Prognosis) is a computational framework that fine-tunes [Geneformer](https://huggingface.co/ctheodoris/Geneformer) -- a transformer-based foundation model pretrained on large-scale single-cell transcriptomes -- for cancer survival prediction using Cox proportional hazards regression.
+**FTPM** (Fine-Tuning Models for Cancer Prognosis) is a computational framework that fine-tunes [Geneformer](https://huggingface.co/ctheodoris/Geneformer) -- a transformer-based foundation model pretrained on large-scale single-cell transcriptomes -- for cancer survival prediction using Cox proportional hazards regression.
 
 The framework supports:
 
