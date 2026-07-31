@@ -1,8 +1,51 @@
-# FTPM
+<p align="center">
+  <h1 align="center">FTPM: Fine-Tuning Pre-trained Model to advance precision prognosis</h1>
+  <p align="center">
+    A Cox survival analysis framework built on Geneformer for cancer prognosis prediction using gene expression data
+  </p>
+</p>
 
-**FTPM (Fine-Tuning Pre-trained Model to advance precision prognosis)** fine-tunes
-[Geneformer](https://huggingface.co/ctheodoris/Geneformer) to predict cancer
-survival from gene-expression tokens.
+<div align="center">
+
+| | |
+|---|---|
+| **Status** | [![Project Status][status-badge]][status-url] [![Maintenance][maintenance-badge]][maintenance-url] |
+| **Activity** | [![GitHub commits][commits-badge]][commits-url] [![Last Commit][last-commit-badge]][last-commit-url] |
+| **Community** | [![GitHub stars][stars-badge]][stars-url] [![GitHub forks][forks-badge]][forks-url] |
+| **Downloads** | [![Downloads][downloads-badge]][downloads-url] |
+| **License** | [![License: MIT][license-badge]][license-url] |
+| **Platform** | [![Linux][linux-badge]][linux-url] |
+| **Contribute** | [![Issues][issues-badge]][issues-url] [![PRs Welcome][pr-badge]][pr-url] |
+
+</div>
+
+[status-badge]: https://img.shields.io/badge/status-active-success.svg
+[status-url]: https://github.com/JianYang-Lab/FTPM
+[maintenance-badge]: https://img.shields.io/badge/Maintained%3F-yes-green.svg
+[maintenance-url]: https://github.com/JianYang-Lab/FTPM/graphs/commit-activity
+[commits-badge]: https://img.shields.io/github/commit-activity/m/JianYang-Lab/FTPM
+[commits-url]: https://github.com/JianYang-Lab/FTPM/commits/main
+[last-commit-badge]: https://img.shields.io/github/last-commit/JianYang-Lab/FTPM
+[last-commit-url]: https://github.com/JianYang-Lab/FTPM/commits/main
+[stars-badge]: https://img.shields.io/github/stars/JianYang-Lab/FTPM?style=social
+[stars-url]: https://github.com/JianYang-Lab/FTPM/stargazers
+[forks-badge]: https://img.shields.io/github/forks/JianYang-Lab/FTPM?style=social
+[forks-url]: https://github.com/JianYang-Lab/FTPM/network/members
+[downloads-badge]: https://img.shields.io/github/downloads/JianYang-Lab/FTPM/total
+[downloads-url]: https://github.com/JianYang-Lab/FTPM/releases
+[license-badge]: https://img.shields.io/badge/License-MIT-yellow.svg
+[license-url]: https://opensource.org/licenses/MIT
+[linux-badge]: https://img.shields.io/badge/platform-Linux-blue.svg
+[linux-url]: https://www.linux.org/
+[issues-badge]: https://img.shields.io/github/issues/JianYang-Lab/FTPM
+[issues-url]: https://github.com/JianYang-Lab/FTPM/issues
+[pr-badge]: https://img.shields.io/badge/PRs-welcome-brightgreen.svg
+[pr-url]: https://github.com/JianYang-Lab/FTPM/pulls
+
+---
+
+FTPM fine-tunes [Geneformer](https://huggingface.co/ctheodoris/Geneformer)
+to predict cancer survival from gene-expression tokens.
 
 The project provides:
 
