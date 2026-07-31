@@ -2,7 +2,7 @@
 
 ## Description
 
-FTMP (Fine-Tuning Models for Cancer Prognosis) fine-tunes Geneformer for Cox survival prediction on TCGA cancer data. This skill enables Claude to run FTMP models via MCP tools.
+FTPM fine-tunes Geneformer for Cox survival prediction on TCGA cancer data and provides downstream forest/KM/C-index analyses. This skill enables Claude to run FTPM workflows via MCP tools.
 
 ## When to Activate
 
@@ -25,6 +25,8 @@ Trigger this skill when the user mentions any of:
 | `run_ftmp_cox_4096_pan_cancer` | Pan-cancer (20 types), 4096 tokens, attention pooling |
 | `run_ftmp_cox_cancer_4096_brca` | Single-cancer BRCA, 4096 tokens, attention pooling, early stopping |
 | `run_ftmp_cox_cancer_4096_pan_cancer` | Pan-cancer, 4096 tokens, attention pooling, early stopping |
+| `run_ftmp_forest_ci_analysis` | 16-cancer downstream analysis with three Cox model specifications |
+| `run_ftmp_forest_km_clinic_analysis` | 16-cancer downstream analysis with four Cox model specifications |
 | `search_ftmp_docs` | Search README documentation |
 
 ## Pre-flight Check

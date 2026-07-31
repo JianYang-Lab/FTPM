@@ -3,9 +3,9 @@
 from pathlib import Path
 from typing import Optional
 
-FTMP_ROOT = Path(__file__).resolve().parent.parent.parent
-README_PATH = FTMP_ROOT / "README.md"
-GITHUB_README_URL = "https://raw.githubusercontent.com/JianYang-Lab/FTMP/main/README.md"
+FTPM_ROOT = Path(__file__).resolve().parent.parent.parent
+README_PATH = FTPM_ROOT / "README.md"
+GITHUB_README_URL = "https://raw.githubusercontent.com/JianYang-Lab/FTPM/main/README.md"
 
 
 def _load_readme() -> Optional[str]:

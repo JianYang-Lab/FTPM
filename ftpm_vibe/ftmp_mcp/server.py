@@ -1,4 +1,4 @@
-"""FastMCP server exposing FTMP model tools for Claude Code."""
+"""FastMCP server exposing FTPM model and analysis tools."""
 
 from mcp.server.fastmcp import FastMCP
 from typing import Optional
@@ -11,18 +11,20 @@ from .tools import (
     run_cox_4096_pan_cancer,
     run_cox_cancer_4096_brca,
     run_cox_cancer_4096_pan_cancer,
+    run_forest_ci_ftpm_tmb_clinic,
+    run_forest_km_ftpm_tmb_clinic,
 )
 from .docs import search_docs
 
 mcp = FastMCP(
     "ftmp",
-    description="MCP server for FTMP: Fine-Tuning Models for Cancer Prognosis using Geneformer",
+    description="MCP server for FTPM cancer prognosis training and downstream analysis",
 )
 
 
 @mcp.tool()
 def check_ftmp_installation() -> str:
-    """Check FTMP environment: Python, PyTorch, CUDA/GPU, geneformer, scikit-survival, and script availability.
+    """Check FTPM environment: Python, GPU, training/analysis dependencies, and scripts.
 
     Always run this first before any training tool to verify the environment is ready.
     Returns versions of all dependencies and GPU VRAM information.
@@ -196,8 +198,61 @@ def run_ftmp_cox_cancer_4096_pan_cancer(
 
 
 @mcp.tool()
+def run_ftmp_forest_ci_analysis(
+    score_template: str,
+    sid_template: str,
+    meta_template: str,
+    fig_dir: str,
+    km_dir: str,
+    tbl_dir: str,
+) -> str:
+    """Run the three-model downstream forest/KM/C-index analysis for 16 TCGA cancers.
+
+    Models:
+    - baseline + TMB + categorical FTPM risk group
+    - TMB + categorical FTPM risk group
+    - categorical FTPM risk group only
+
+    Input templates:
+    - score_template: OOF risk path containing {cancer}; optional {fold}
+    - sid_template: matching OOF sample-ID path containing {cancer}; optional {fold}
+    - meta_template: clinical/TMB CSV path where {cancer} expands to TCGA-<type>
+
+    Required clinical columns: Tumor_Sample_Barcode, time, event, age_group, TMB;
+    gender is also required except for the BRCA and OV baseline models.
+    Outputs: three forest PDFs per cancer, one KM PDF per cancer, and three CSV tables.
+    """
+    return run_forest_ci_ftpm_tmb_clinic(
+        score_template, sid_template, meta_template, fig_dir, km_dir, tbl_dir
+    )
+
+
+@mcp.tool()
+def run_ftmp_forest_km_clinic_analysis(
+    score_template: str,
+    sid_template: str,
+    meta_template: str,
+    fig_dir: str,
+    km_dir: str,
+    tbl_dir: str,
+) -> str:
+    """Run the four-model downstream forest/KM/C-index analysis for 16 TCGA cancers.
+
+    Includes all three models from run_ftmp_forest_ci_analysis plus:
+    - baseline clinical covariates + categorical FTPM risk group (without TMB)
+
+    The historical filename contains "ROC", but the source analysis does not
+    calculate ROC/AUC. Outputs: four forest PDFs per cancer, one KM PDF per
+    cancer, and the same three R-compatible CSV summary tables.
+    """
+    return run_forest_km_ftpm_tmb_clinic(
+        score_template, sid_template, meta_template, fig_dir, km_dir, tbl_dir
+    )
+
+
+@mcp.tool()
 def search_ftmp_docs(query: str) -> str:
-    """Search FTMP README documentation for a keyword or phrase.
+    """Search FTPM README documentation for a keyword or phrase.
 
     Returns up to 20 matching lines with context. Useful for looking up:
     - Parameter descriptions and defaults

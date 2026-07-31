@@ -1,12 +1,12 @@
-"""Subprocess wrappers for invoking FTMP model training scripts."""
+"""Subprocess wrappers for invoking FTPM training and analysis scripts."""
 
 import subprocess
 import sys
 from pathlib import Path
 from typing import Optional
 
-# FTMP project root: tools.py -> ftmp_mcp/ -> ftmp_vibe/ -> FTMP/
-FTMP_ROOT = Path(__file__).resolve().parent.parent.parent
+# FTPM project root: tools.py -> ftmp_mcp/ -> ftmp_vibe/ -> FTPM/
+FTPM_ROOT = Path(__file__).resolve().parent.parent.parent
 
 SCRIPTS = {
     "ftpm_2048_brca": "FTPM_2048_brca.py",
@@ -15,10 +15,12 @@ SCRIPTS = {
     "ftpm_4096_pan_cancer": "FTPM_4096_pan-caner.py",
     "ftpm_cancer_4096_brca": "FTPM_cancer_4096_brca.py",
     "ftpm_cancer_4096_pan_cancer": "FTPM_cancer_4096_pan-caner.py",
+    "forest_ci_ftpm_tmb_clinic": "forest_CI_p_FTPM_TMB_clinic.py",
+    "forest_km_ftpm_tmb_clinic": "forest_KM_ROC_CI_p_FTPM_TMB_clinic.py",
 }
 
 # 脚本目录
-SCRIPTS_DIR = FTMP_ROOT / "scripts"
+SCRIPTS_DIR = FTPM_ROOT / "scripts"
 
 
 def run_command(cmd: list[str]) -> str:
@@ -30,7 +32,7 @@ def run_command(cmd: list[str]) -> str:
         cmd,
         capture_output=True,
         text=True,
-        cwd=str(FTMP_ROOT),
+        cwd=str(FTPM_ROOT),
     )
     output = ""
     if result.stdout:
@@ -43,7 +45,7 @@ def run_command(cmd: list[str]) -> str:
 
 
 def check_ftmp() -> str:
-    """Check whether the FTMP environment is properly set up."""
+    """Check whether the FTPM environment is properly set up."""
     lines = []
 
     # Python
@@ -76,8 +78,17 @@ def check_ftmp() -> str:
     except ImportError:
         lines.append("scikit-survival: NOT installed")
 
+    # Downstream forest/KM analysis dependencies
+    for module_name in ("pandas", "numpy", "scipy", "lifelines", "matplotlib"):
+        try:
+            module = __import__(module_name)
+            version = getattr(module, "__version__", "installed")
+            lines.append(f"{module_name}: {version}")
+        except ImportError:
+            lines.append(f"{module_name}: NOT installed")
+
     # Scripts
-    lines.append(f"\nFTMP root: {FTMP_ROOT}")
+    lines.append(f"\nFTPM root: {FTPM_ROOT}")
     for key, filename in SCRIPTS.items():
         path = SCRIPTS_DIR / filename
         status = "OK" if path.exists() else "MISSING"
@@ -273,3 +284,73 @@ def run_cox_cancer_4096_pan_cancer(
     if args:
         cmd.extend(args)
     return run_command(cmd)
+
+
+def _run_forest_analysis(
+    script_key: str,
+    score_template: str,
+    sid_template: str,
+    meta_template: str,
+    fig_dir: str,
+    km_dir: str,
+    tbl_dir: str,
+) -> str:
+    """Run one downstream forest/KM analysis script."""
+    script = SCRIPTS_DIR / SCRIPTS[script_key]
+    cmd = [
+        sys.executable,
+        str(script),
+        "--score-template",
+        score_template,
+        "--sid-template",
+        sid_template,
+        "--meta-template",
+        meta_template,
+        "--fig-dir",
+        fig_dir,
+        "--km-dir",
+        km_dir,
+        "--tbl-dir",
+        tbl_dir,
+    ]
+    return run_command(cmd)
+
+
+def run_forest_ci_ftpm_tmb_clinic(
+    score_template: str,
+    sid_template: str,
+    meta_template: str,
+    fig_dir: str,
+    km_dir: str,
+    tbl_dir: str,
+) -> str:
+    """Run the three-model, 16-cancer forest/KM/C-index analysis."""
+    return _run_forest_analysis(
+        "forest_ci_ftpm_tmb_clinic",
+        score_template,
+        sid_template,
+        meta_template,
+        fig_dir,
+        km_dir,
+        tbl_dir,
+    )
+
+
+def run_forest_km_ftpm_tmb_clinic(
+    score_template: str,
+    sid_template: str,
+    meta_template: str,
+    fig_dir: str,
+    km_dir: str,
+    tbl_dir: str,
+) -> str:
+    """Run the four-model, 16-cancer forest/KM/C-index analysis."""
+    return _run_forest_analysis(
+        "forest_km_ftpm_tmb_clinic",
+        score_template,
+        sid_template,
+        meta_template,
+        fig_dir,
+        km_dir,
+        tbl_dir,
+    )

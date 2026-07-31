@@ -4,9 +4,9 @@ build-backend = "setuptools.backends._legacy:_Backend"
 
 [project]
 name = "ftmp-mcp"
-version = "0.1.0"
-description = "MCP server for FTMP (Fine-Tuning Models for Cancer Prognosis)"
-readme = "README.md"
+version = "0.2.0"
+description = "MCP server for FTPM (Fine-Tuning Pre-trained Model for cancer prognosis)"
+readme = {text = "MCP server and tools for the FTPM cancer prognosis framework.", content-type = "text/markdown"}
 requires-python = ">=3.8"
 license = {text = "MIT"}
 authors = [
@@ -17,10 +17,15 @@ dependencies = [
     "mcp",
     "requests",
     "beautifulsoup4",
+    "numpy",
+    "pandas",
+    "scipy",
+    "lifelines",
+    "matplotlib",
 ]
 
 [project.urls]
-Homepage = "https://github.com/JianYang-Lab/FTMP"
+Homepage = "https://github.com/JianYang-Lab/FTPM"
 
 [tool.setuptools.packages.find]
 include = ["ftmp_mcp*"]
