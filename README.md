@@ -47,6 +47,14 @@
 FTPM fine-tunes [Geneformer](https://huggingface.co/ctheodoris/Geneformer)
 to predict cancer survival from gene-expression tokens.
 
+## BRCA V1 workflow
+
+Start with the [V1 training and evaluation guide](docs/BRCA_V1.md).
+The [V1 entry point](scripts/run_brca_v1.py) runs the 2,048-token mean-pooling
+Cox model. Use `nested` for five-fold held-out evaluation and `refit` for
+the fixed BS8/L3 model for external prediction. The older standalone training
+commands below follow different validation protocols.
+
 The project provides:
 
 - Geneformer Cox models for single-cancer and pan-cancer analysis;

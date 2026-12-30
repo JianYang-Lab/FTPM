@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+tmp/
+.venv/
+results/
+data/
+checkpoints/
+*.pt
+*.pth
+*.safetensors
+pytorch_model*.bin
+training_args.bin
+*.tar.gz
+*.log
+.env

@@ -70,7 +70,11 @@ def c_index_harrell(event, time, risk):
 class GeneformerCox(nn.Module):
     def __init__(self, pretrained_dir, freeze_layers=0):
         super().__init__()
-        self.bert = BertModel.from_pretrained(pretrained_dir)
+        # FTPM pools last_hidden_state directly; an unused randomly initialized
+        # BERT pooler only creates a misleading checkpoint warning.
+        self.bert = BertModel.from_pretrained(
+            pretrained_dir, add_pooling_layer=False
+        )
         hidden = self.bert.config.hidden_size
         self.linear = nn.Linear(hidden, 1)
         for layer in self.bert.encoder.layer[:freeze_layers]:
