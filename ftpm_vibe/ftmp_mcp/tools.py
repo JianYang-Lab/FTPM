@@ -17,6 +17,10 @@ SCRIPTS = {
     "ftpm_cancer_4096_pan_cancer": "FTPM_cancer_4096_pan-caner.py",
     "forest_ci_ftpm_tmb_clinic": "forest_CI_p_FTPM_TMB_clinic.py",
     "forest_km_ftpm_tmb_clinic": "forest_KM_ROC_CI_p_FTPM_TMB_clinic.py",
+    "ftpm_nested_cv": "FTPM_nested_cv.py",
+    "audit_clean_survival_pair": "audit_clean_survival_pair.py",
+    "ftpm_predict_external": "FTPM_predict_external.py",
+    "crossfit_multimodal_survival": "crossfit_multimodal_survival.py",
 }
 
 # 脚本目录
@@ -107,7 +111,7 @@ def run_cox_2048_brca(
     """Run FTPM-2048-BRCA single-cancer survival model.
 
     Required args:
-        expr_file: Path to gene expression token file (2048 columns, tab-separated, no header)
+        expr_file: Path to gene expression token file (2048 rows, one column per sample, tab-separated, no header)
         clinic_file: Path to clinical file (sample_id, col2, col3, event, time)
         pretrained_model_dir: Path to Geneformer 2048-token pretrained model
         out: Output directory
@@ -138,7 +142,7 @@ def run_cox_4096_brca(
     """Run FTPM-4096-BRCA single-cancer survival model with attention pooling.
 
     Required args:
-        expr_file: Path to gene expression token file (4096 columns, tab-separated, no header)
+        expr_file: Path to gene expression token file (4096 rows, one column per sample, tab-separated, no header)
         clinic_file: Path to clinical file (col1, event, sample_id, time)
         pretrained_model_dir: Path to Geneformer 4096-token pretrained model
         out: Output directory
@@ -230,16 +234,16 @@ def run_cox_cancer_4096_brca(
     out: str,
     args: Optional[list[str]] = None,
 ) -> str:
-    """Run CLcancer-4096-BRCA single-cancer survival model with early stopping.
+    """Run CLcancer-4096-BRCA single-cancer survival model with nested CV.
 
     Required args:
-        expr_file: Path to gene expression token file (4096 columns, tab-separated, no header)
+        expr_file: Path to gene expression token file (4096 rows, one column per sample, tab-separated, no header)
         clinic_file: Path to clinical file (col1, event, sample_id, time)
         pretrained_model_dir: Path to gf-12L-95M-i4096_CLcancer model directory
         out: Output directory
 
     Optional args (passed as list of strings):
-        e.g. ["--freeze_layers", "8", "--epochs", "40", "--patience", "5"]
+        e.g. ["--batch-sizes", "2,4", "--freeze-layers-grid", "0,3,6"]
     """
     script = SCRIPTS_DIR / SCRIPTS["ftpm_cancer_4096_brca"]
     cmd = [
@@ -261,7 +265,7 @@ def run_cox_cancer_4096_pan_cancer(
     cancer_types: Optional[str] = None,
     args: Optional[list[str]] = None,
 ) -> str:
-    """Run CLcancer-4096 pan-cancer survival model with early stopping.
+    """Run CLcancer-4096 pan-cancer survival model with nested CV.
 
     Required args:
         data_root: Root directory with TCGA-{CANCER}/ subdirs
@@ -270,7 +274,7 @@ def run_cox_cancer_4096_pan_cancer(
 
     Optional args:
         cancer_types: Comma-separated cancer types (default: all 20)
-        args: Additional CLI args, e.g. ["--patience", "5", "--es_threshold", "0.001"]
+        args: Additional CLI args, e.g. ["--batch-sizes", "2,4", "--freeze-layers-grid", "0,3,6"]
     """
     script = SCRIPTS_DIR / SCRIPTS["ftpm_cancer_4096_pan_cancer"]
     cmd = [

@@ -209,6 +209,20 @@ def main() -> None:
             columns=["source_index", "source_result_dir"]
         )
         fold_tuning.to_csv(outer_dir / "tuning_results.csv", index=False)
+        # Carry both stages from the same winning source. A diagnostics-only
+        # archive may lack inner predictions and remains usable for plotting.
+        inner_path = source_root / outer_dir.name / "selected_inner_oof_predictions.csv"
+        if inner_path.is_file():
+            inner = pd.read_csv(inner_path)
+            expected_train = set(identity.loc[identity.outer_fold != fold, "sample_id"])
+            if (len(inner) != len(expected_train) or set(inner.sample_id) != expected_train
+                    or not inner.outer_fold.eq(fold).all()
+                    or not inner.batch_size.eq(batch).all()
+                    or not inner.freeze_layers.eq(layer).all()
+                    or inner.inner_fold.isna().any()):
+                raise ValueError(f"incorrect training predictions for merged fold {fold}")
+            shutil.copy2(inner_path, outer_dir / inner_path.name)
+        fold_predictions.to_csv(outer_dir / "outer_test_predictions.csv", index=False)
 
     predictions = pd.concat(prediction_parts, ignore_index=True).sort_values("row_index")
     if len(predictions) != len(identity) or predictions.sample_id.astype(str).duplicated().any():

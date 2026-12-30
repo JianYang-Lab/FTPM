@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import torch
 from datasets import Dataset
-from transformers import TrainingArguments
+from transformers import Trainer, TrainingArguments
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -102,12 +102,15 @@ def main(argv: Sequence[str] | None = None) -> None:
         pretrained_model_dir, int(manifest["freeze_layers"])
     )
     state = torch.load(state_path, map_location="cpu", weights_only=True)
+    # Earlier 4096 checkpoints also saved BERT's unused pooled-output layer.
+    for key in ("bert.pooler.dense.weight", "bert.pooler.dense.bias"):
+        state.pop(key, None)
     model.load_state_dict(state, strict=True)
     if torch.cuda.is_available():
         model = model.cuda()
     output_dir = Path(args.out).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
-    trainer = module.CoxTrainer(
+    trainer = Trainer(
         model=model,
         args=TrainingArguments(
             output_dir=str(output_dir / "prediction_runtime"),

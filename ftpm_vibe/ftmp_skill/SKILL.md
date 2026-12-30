@@ -23,8 +23,8 @@ Trigger this skill when the user mentions any of:
 | `run_ftmp_cox_4096_brca` | Single-cancer BRCA, 4096 tokens, attention pooling |
 | `run_ftmp_cox_2048_pan_cancer` | Pan-cancer (20 types), 2048 tokens, mean pooling |
 | `run_ftmp_cox_4096_pan_cancer` | Pan-cancer (20 types), 4096 tokens, attention pooling |
-| `run_ftmp_cox_cancer_4096_brca` | Single-cancer BRCA, 4096 tokens, attention pooling, early stopping |
-| `run_ftmp_cox_cancer_4096_pan_cancer` | Pan-cancer, 4096 tokens, attention pooling, early stopping |
+| `run_ftmp_cox_cancer_4096_brca` | Single-cancer BRCA, 4096 tokens, attention pooling, nested CV |
+| `run_ftmp_cox_cancer_4096_pan_cancer` | Pan-cancer, 4096 tokens, attention pooling, nested CV |
 | `run_ftmp_forest_ci_analysis` | 16-cancer downstream analysis with three Cox model specifications |
 | `run_ftmp_forest_km_clinic_analysis` | 16-cancer downstream analysis with four Cox model specifications |
 | `search_ftmp_docs` | Search README documentation |
@@ -44,35 +44,26 @@ Choose the model based on two factors:
 ### By Cancer Scope
 - **Single cancer (BRCA only)**: Use `run_ftmp_cox_2048_brca`, `run_ftmp_cox_4096_brca`, or `run_ftmp_cox_cancer_4096_brca`
   - Requires `--expr_file` and `--clinic_file` (individual files)
-  - CLcancer variant adds early stopping for more robust model selection
 - **Pan-cancer (up to 20 TCGA types)**: Use `run_ftmp_cox_2048_pan_cancer`, `run_ftmp_cox_4096_pan_cancer`, or `run_ftmp_cox_cancer_4096_pan_cancer`
   - Requires `--data_root` (directory with TCGA-{CANCER}/ subdirs)
   - Optionally filter with `--cancer_types BRCA,LUAD,KIRC`
-  - CLcancer variant adds early stopping
 
 ### By GPU VRAM
 - **40 GB GPU** (e.g., A100 40GB): Use 2048-token models only
 - **80 GB GPU** (e.g., A100 80GB, H100): Can use either 2048 or 4096-token models
 
-### Quick Decision Tree
-```
-Is it single-cancer (BRCA)?
-├── Yes → Need early stopping?
-│         ├── Yes → run_ftmp_cox_cancer_4096_brca (GPU >= 80GB)
-│         └── No  → GPU >= 80GB? → Yes → run_ftmp_cox_4096_brca (better accuracy)
-│                                 → No  → run_ftmp_cox_2048_brca
-└── No (pan-cancer) → Need early stopping?
-                      ├── Yes → run_ftmp_cox_cancer_4096_pan_cancer (GPU >= 80GB)
-                      └── No  → GPU >= 80GB? → Yes → run_ftmp_cox_4096_pan_cancer
-                                              → No  → run_ftmp_cox_2048_pan_cancer
-```
+### Nested cross-validation
+
+All six training tools use independent five-fold outer evaluation and three-fold
+inner tuning per cancer. Choose the model matching the checkpoint and token
+dictionary. Both 4096-token variants use attention pooling. CLcancer requires
+its own checkpoint. The default grid entails 605 model fits per cancer.
 
 ## Data Format Requirements
 
 ### Gene Expression Token File
 - Tab-separated values, **no column headers**
-- Each row = one sample, each column = a gene token ID (integer)
-- 2048 columns for 2048-token models, 4096 columns for 4096-token models
+- Each column is one patient. Rows are 2048 or 4096 token positions.
 - File naming: `expr_token_2048_without_colnames.txt` or `expr_token_4096_without_colnames.txt`
 
 ### Clinical Survival File
@@ -108,47 +99,21 @@ data_root/
 Use the `args` parameter as a list of strings:
 
 ```python
-# Example: override freeze_layers and epochs
-args=["--freeze_layers", "6", "--epochs", "30", "--max_lr", "1e-5"]
-
-# Example: early stopping parameters (CLcancer models only)
-args=["--patience", "10", "--es_threshold", "0.0005"]
+args=["--batch-sizes", "2,4", "--freeze-layers-grid", "0,3,6"]
 ```
 
-### Default Hyperparameters by Model
-
-| Parameter | FTPM-2048-BRCA | FTPM-4096-BRCA | FTPM-2048-Pan | FTPM-4096-Pan | CLcancer-4096-BRCA | CLcancer-4096-Pan |
-|-----------|:---:|:---:|:---:|:---:|:---:|:---:|
-| `freeze_layers` | 4 | 2 | 4 | 2 | 8 | 8 |
-| `geneformer_batch_size` | 8 | 4 | 8 | 4 | 4 | 4 |
-| `epochs` | 50 | 30 | 50 | 30 | 40 | 40 |
-| `max_lr` | 5e-5 | 5e-5 | 5e-5 | 5e-5 | 5e-5 | 5e-5 |
-| `warmup_ratio` | 0.1 | 0.1 | 0.1 | 0.1 | 0.1 | 0.1 |
-| `weight_decay` | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 | 0.01 |
-| `n_splits` | 5 | 5 | 5 | 5 | 5 | 5 |
-| `patience` | — | — | — | — | 5 | 5 |
-| `es_threshold` | — | — | — | — | 0.001 | 0.001 |
+Default settings are batches 2, 4, 8, 16 and freezing depths 0–6, 8, 10, 12,
+30 epochs, learning rate 5e-5, gradient accumulation 2 and seed 42.
+Each outer training set selects its own pair by inner 3/5-year mean AUC.
+Use a fresh output directory per model. Pan-cancer results go under TCGA-{CANCER}.
 
 ## Results Interpretation
 
-### C-index (Harrell's Concordance Index)
-- **> 0.7**: Good discriminative ability
-- **0.6–0.7**: Moderate, potentially useful
-- **0.5–0.6**: Poor, near random
-- **< 0.5**: Inverted predictions (risk sign flip may have failed)
-
-### Time-dependent AUC
-- Evaluated at 1, 3, 5, 10, and 15-year horizons
-- Short-term (1yr, 3yr) AUC tends to be higher for aggressive cancers
-- Long-term (10yr, 15yr) AUC may be NaN if follow-up is insufficient
-
-### Overfitting Detection
-Compare OOF (out-of-fold) metrics vs FINAL (apparent) metrics:
-- **Small gap** (< 0.05 C-index): Well-calibrated model
-- **Moderate gap** (0.05–0.15): Some overfitting, consider more regularization
-- **Large gap** (> 0.15): Significant overfitting — increase `freeze_layers`, reduce `epochs`, or add early stopping
-
-The FINAL metrics use training data for both fitting and evaluation (data leakage) and should **never be reported** as model performance. Always report OOF metrics.
+Use nested_performance_summary.csv and outer_fold_metrics.csv for C-index
+and 1/3/5/10/15-year AUC. Check survival_horizon_support.csv for sparse horizons.
+Use the training-derived risk groups in nested_oof_predictions.csv. The two
+historical forest tools fit and score the same patients. For held-out multimodal
+evaluation use scripts/crossfit_multimodal_survival.py as described in README.
 
 ## Supported Cancer Types
 
@@ -181,7 +146,7 @@ Use `search_ftmp_docs` to search the README for:
    - GPU VRAM (to select 2048 vs 4096 model)
 
 4. Claude runs: run_ftmp_cox_2048_brca (or 4096)
-   → Training proceeds with 5-fold CV
+   → Training proceeds with 5 × 3 nested CV
 
 5. Claude reads output metrics and interprets results
 ```

@@ -53,6 +53,11 @@ class MergeNestedGridResultsTests(unittest.TestCase):
                 ascending=[False, True, True],
             ).iloc[0]
             batch, layer = int(winner.batch_size), int(winner.freeze_layers)
+            pd.DataFrame({
+                "sample_id": [f"P{1-fold}"], "outer_fold": [fold], "inner_fold": [0],
+                "batch_size": [batch], "freeze_layers": [layer],
+                "risk_scaled": [risks[(fold, layer)] + 0.5],
+            }).to_csv(outer / "selected_inner_oof_predictions.csv", index=False)
             selected_rows.append({"outer_fold": fold, "batch_size": batch, "freeze_layers": layer})
             metric_rows.append({
                 "outer_fold": fold,
@@ -105,6 +110,11 @@ class MergeNestedGridResultsTests(unittest.TestCase):
             self.assertEqual(selected.freeze_layers.tolist(), [2, 3])
             predictions = pd.read_csv(output / "nested_oof_predictions.csv")
             self.assertEqual(predictions.risk_scaled.tolist(), [1.0, 11.0])
+            train = pd.read_csv(output / "outer_fold_1/selected_inner_oof_predictions.csv")
+            test = pd.read_csv(output / "outer_fold_1/outer_test_predictions.csv")
+            self.assertEqual(train.risk_scaled.tolist(), [11.5])
+            self.assertEqual(test.risk_scaled.tolist(), [11.0])
+            self.assertFalse(set(train.sample_id) & set(test.sample_id))
             self.assertEqual(len(predictions), predictions.sample_id.nunique())
             tuning = pd.read_csv(output / "outer_fold_1" / "tuning_results.csv")
             self.assertEqual(set(tuning.freeze_layers), {0, 1, 2, 3})

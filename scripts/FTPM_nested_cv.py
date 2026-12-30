@@ -19,6 +19,7 @@ import importlib.util
 import itertools
 import json
 import math
+import re
 import shutil
 import warnings
 from collections import Counter
@@ -38,6 +39,7 @@ from transformers import Trainer, TrainingArguments
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+TCGA_CANCERS = "BRCA KIRC LUSC LUAD OV GBM LAML PRAD THCA HNSC COAD LGG STAD LIHC SKCM BLCA CESC SARC ESCA PAAD"
 
 VARIANTS = {
     "ftpm_v1_2048": {
@@ -235,25 +237,29 @@ def comma_separated_floats(value: str) -> list[float]:
     return values
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser(fixed_variant=None, pan_cancer=False) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Nested CV for FTPM with inner-fold hyperparameter selection, "
             "outer-fold evaluation, and training-derived risk cut-points."
         )
     )
-    parser.add_argument("--model-variant", choices=sorted(VARIANTS), required=True)
-    parser.add_argument("--expr-file", required=True)
-    parser.add_argument("--clinic-file", required=True)
-    parser.add_argument(
-        "--expr-sample-id-file",
-        help=(
-            "Optional file containing one sample ID per expression-matrix column. "
-            "When supplied, IDs are checked against the clinical rows before any "
-            "filtering; this is the only way to verify identity rather than row count."
-        ),
-    )
-    parser.add_argument("--pretrained-model-dir", required=True)
+    if fixed_variant is None:
+        parser.add_argument("--model-variant", choices=sorted(VARIANTS), required=True)
+    else:
+        parser.set_defaults(model_variant=fixed_variant)
+    if pan_cancer:
+        parser.add_argument("--data-root", "--data_root", required=True)
+        parser.add_argument("--cancer-types", "--cancer_types",
+                            default=",".join(TCGA_CANCERS.split()))
+        parser.add_argument("--expr-sample-id-template",
+                            help="Optional expression ID path with a {cancer} placeholder")
+    else:
+        parser.add_argument("--expr-file", "--expr_file", required=True)
+        parser.add_argument("--clinic-file", "--clinic_file", required=True)
+        parser.add_argument("--expr-sample-id-file",
+                            help="One ID per expression column to verify sample order")
+    parser.add_argument("--pretrained-model-dir", "--pretrained_model_dir", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument(
         "--clinical-format",
@@ -265,22 +271,17 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "--batch-sizes",
+        "--batch-sizes", "--geneformer_batch_size",
         type=comma_separated_ints,
         default=comma_separated_ints("16"),
-        help=(
-            "Per-device batch-size candidates. The reviewer-safe BRCA default "
-            "is fixed at 16 (the largest feasible risk set) rather than tuned "
-            "on survival performance. Multiple values remain available for "
-            "cohorts with a separately prespecified nested-CV plan."
-        ),
+        help="Comma-separated per-device batch sizes for inner CV.",
     )
     parser.add_argument(
-        "--freeze-layers-grid",
+        "--freeze-layers-grid", "--freeze_layers",
         type=comma_separated_nonnegative_ints,
         default=comma_separated_nonnegative_ints("0,1,2,3,4,5,6"),
     )
-    parser.add_argument("--outer-splits", type=int, default=5)
+    parser.add_argument("--outer-splits", "--n_splits", type=int, default=5)
     parser.add_argument("--inner-splits", type=int, default=3)
     parser.add_argument(
         "--epochs",
@@ -312,9 +313,9 @@ def build_parser() -> argparse.ArgumentParser:
             "with the accompanying case/control support table."
         ),
     )
-    parser.add_argument("--learning-rate", type=float, default=5e-5)
-    parser.add_argument("--warmup-ratio", type=float, default=0.1)
-    parser.add_argument("--weight-decay", type=float, default=0.01)
+    parser.add_argument("--learning-rate", "--max_lr", type=float, default=5e-5)
+    parser.add_argument("--warmup-ratio", "--warmup_ratio", type=float, default=0.1)
+    parser.add_argument("--weight-decay", "--weight_decay", type=float, default=0.01)
     parser.add_argument(
         "--gradient-accumulation-steps",
         type=int,
@@ -349,7 +350,51 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Do not fit the deployment-only full-cohort model after nested CV.",
     )
+    if fixed_variant is not None:
+        parser.set_defaults(
+            batch_sizes=[2, 4, 8, 16],
+            freeze_layers_grid=[0, 1, 2, 3, 4, 5, 6, 8, 10, 12],
+            expected_hidden_layers=12,
+            skip_final_model=True,
+        )
     return parser
+
+
+def run_variant(variant, argv=None, *, pan_cancer=False):
+    """Use the V1 search protocol with a fixed network and separate cohort fits."""
+    parser = build_parser(variant, pan_cancer)
+    args = parser.parse_args(argv)
+    if not pan_cancer:
+        return run_nested(args)
+    cancers = [item.strip().upper() for item in args.cancer_types.split(",")]
+    if len(cancers) != len(set(cancers)) or not all(re.fullmatch("[A-Z0-9]+", c) for c in cancers):
+        parser.error("provide distinct comma-separated cancer codes, e.g. BRCA,LUAD")
+    if args.expr_sample_id_template and "{cancer}" not in args.expr_sample_id_template:
+        parser.error("--expr-sample-id-template requires {cancer}")
+    failed = []
+    for cancer in cancers:
+        cohort = argparse.Namespace(**vars(args))
+        if cohort.clinical_format == "auto":
+            cohort.clinical_format = "standard"
+        root = Path(args.data_root) / f"TCGA-{cancer}"
+        length = VARIANTS[variant]["length"]
+        cohort.expr_file = str(root / f"{cancer}_expr_token_{length}_without_colnames.txt")
+        cohort.clinic_file = str(root / f"{cancer}_sur_clinic_lnc_gene_without_colnames.txt")
+        cohort.expr_sample_id_file = (
+            args.expr_sample_id_template.format(cancer=cancer)
+            if args.expr_sample_id_template else None
+        )
+        output = Path(args.out) / f"TCGA-{cancer}"
+        cohort.out = str(output)
+        cohort.resume = args.resume and (output / "run_config.json").is_file()
+        print(f"Starting TCGA-{cancer} ({variant})", flush=True)
+        try:
+            run_nested(cohort)
+        except Exception as exc:
+            failed.append(cancer)
+            print(f"TCGA-{cancer} failed: {type(exc).__name__}: {exc}", flush=True)
+    if failed:
+        raise RuntimeError("Failed cohorts: " + ", ".join(failed))
 
 
 def load_variant_module(variant: str):
@@ -589,13 +634,21 @@ def load_cohort(
         rows.append(expr_raw[row_index])
         events.append(event)
         times.append(time)
-        sample_ids.append(str(parts[sample_col]))
+        sample_id = parts[sample_col].strip()
+        if sample_id.upper() in {"", "NA", "NAN"}:
+            raise ValueError(f"missing sample ID at clinical row {row_index + 1}")
+        sample_ids.append(sample_id)
         source_row_indices.append(row_index)
 
     if len(rows) < 10:
         raise ValueError(f"only {len(rows)} valid survival records were loaded")
     if len(set(sample_ids)) != len(sample_ids):
         raise ValueError("sample IDs are not unique after survival filtering")
+    # Different specimens from the same TCGA participant must not cross folds.
+    patients = [sid[:12].upper() if re.match(r"^TCGA-\w{2}-\w{4}(?:-|$)", sid, re.I)
+                else sid for sid in sample_ids]
+    if len(set(patients)) != len(patients):
+        raise ValueError("multiple specimens per TCGA patient; align one specimen per patient before CV")
     expression = np.asarray(rows)
     if expression.shape[1] != sequence_length:
         raise ValueError(
@@ -1000,6 +1053,7 @@ def evaluate_candidate(
                 result["train_iqr"],
             )
         )
+        del result
         shutil.rmtree(fold_dir, ignore_errors=True)
 
     prediction_table = pd.concat(predictions, ignore_index=True).sort_values("row_index")
@@ -1034,6 +1088,12 @@ def choose_deployment_candidate(selected: Sequence[Candidate]) -> Candidate:
 
 def main(argv: Sequence[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
+    run_nested(args)
+
+
+def run_nested(args: argparse.Namespace) -> None:
+    if len(set(args.batch_sizes)) != len(args.batch_sizes) or len(set(args.freeze_layers_grid)) != len(args.freeze_layers_grid):
+        raise ValueError("duplicate batch sizes or freezing depths in the candidate grid")
     if args.outer_splits < 2 or args.inner_splits < 2:
         raise ValueError("outer-splits and inner-splits must both be at least 2")
     if args.epochs <= 0:
@@ -1217,6 +1277,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         }
         metric_row.update(outer_aucs)
         all_outer_metrics.append(metric_row)
+        del outer_result
         all_outer_predictions.append(outer_predictions)
         all_selected.append(
             {

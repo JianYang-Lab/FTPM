@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import warnings
 from pathlib import Path
 from typing import List
 
@@ -217,6 +218,13 @@ def run_one_cancer(
 
 
 def main(argv=None) -> None:
+    warnings.warn(
+        "This historical script fits and evaluates Cox models on the same "
+        "patients. Do not use its C-index, AUC, or KM output as predictive "
+        "performance. Use crossfit_multimodal_survival.py for revised results.",
+        RuntimeWarning,
+        stacklevel=2,
+    )
     args = build_arg_parser().parse_args(argv)
     for directory in (args.fig_dir, args.km_dir, args.tbl_dir):
         Path(directory).mkdir(parents=True, exist_ok=True)
